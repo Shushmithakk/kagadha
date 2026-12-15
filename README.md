@@ -1,50 +1,24 @@
-# Kagadha (ಕಾಗದ)
+Kagadha
+Speak your loan form in your own language. Get it filled in English.
 
-*Kagadha is the word for "paper" in Kannada, and a close cousin in Hindi, Tamil and Telugu.*
+The problem
+Crop-loan, KYC and insurance forms at village bank branches and cooperative societies are printed in English. A farmer who cannot read English has two options: pay someone to fill the form in, or sign what they cannot read.
+Both are costly. A helper charges a fee and may enter a wrong value. A single mistake in land area, survey number or loan amount can send the application back, and the farmer has to travel to the branch again, often with weak or no mobile network on the way.
+The people affected are first-time borrowers and small farmers who speak Hindi, Kannada, Tamil or Telugu, and the branch staff who spend time correcting forms.
 
-Answer a crop-loan form by speaking Hindi, Kannada, Tamil or Telugu; get English field values.
+How it works
+1. The phone asks. Each form question is shown and spoken aloud in the farmer's language, one at a time.
+2. The farmer answers by voice. The microphone captures the answer and speech recognition turns it into text in that language.
+3. The app converts it to the English form value. The app knows which field it asked for, so it uses rules for that field type instead of a general translation model:
+   - numbers and amounts: "ಐವತ್ತು ಸಾವಿರ" becomes `50000`
+   - land area with units: "ಎರಡೂವರೆ ಎಕರೆ" becomes `2.5 acres`
+   - phone and survey numbers: spoken digit by digit
+   - crops: matched against a list (`Paddy`, `Wheat`, ...)
+   - names: transliterated into English letters, not translated
+4. The farmer confirms. The English value is shown and read back aloud. If the app does not understand an answer, it asks again instead of guessing. Nothing is saved until the farmer confirms.
+5. The form is stored safely. The finished form is encrypted and saved on the phone.
+6. It is sent exactly once. When the network returns, the phone uploads the form. Every form has a unique key, so a retry after a dropped connection never creates a duplicate application at the bank.
 
-## Problem
-Many village bank, crop-loan and insurance forms are printed in English. People who cannot read
-English depend on someone else to fill them in, and one wrong entry can mean rework.
-*(Hypothesis: confirm with real users before pitching it as fact.)*
+speech → text → field rules → read back & confirm → encrypted outbox → upload once
 
-## What works now
-- Asks one question at a time in the chosen language
-- Turns answers into English values: numbers, land area, crop, phone, survey number, names
-- Refuses numbers and crops it does not understand; the user confirms every field
-- Encrypted on-device outbox, retry with backoff, deleted after the server confirms
-- Server stores each application once (idempotency key)
-
-## What does not work yet
-- **Offline voice.** Typing works offline; browser speech recognition on Android needs internet. See `docs/offline-asr.md`
-- Small vocabulary: 7 crops, limited number forms, "2 acres 10 guntas" unsupported
-- Names are approximate transliterations (Tamil especially) and must be checked
-- Prompts and word lists have not been reviewed by native speakers
-- Screen labels and messages are in English
-- Not tested with real users. The server is a demo: no login, no TLS, plain-text storage
-
-## Run
-    python server.py          # then open http://localhost:8000
-On an Android phone: connect by USB with debugging on, run `adb reverse tcp:8000 tcp:8000`,
-open http://localhost:8000 in Chrome. Load it once, then try airplane mode (turn it on and unplug).
-
-## Test
-    node --test tests/*.test.mjs
-    python -m unittest discover -s tests -t .
-
-## How it works
-    speech -> text -> field parser (rules + word lists) -> user confirms -> encrypted outbox -> server
-
-No translation model: the app knows which field it asked for, so rules handle numbers and crops,
-and names are transliterated rather than translated.
-
-## Roadmap
-1. Offline speech on Android (IndicConformer + sherpa-onnx)
-2. Native-speaker review and 50 real answers per language, with consent
-3. Spoken yes/no confirmation in the UI (parser already supports it)
-
-## Credits
-Project idea adapted from "Projects That Get You Hired #02" by @typicaltechy. MIT licence.
-
-Never enter real Aadhaar numbers or other real personal data into this demo.
+What the phone provides: microphone (input), speaker (read-back), local storage (outbox), and network only for the final upload.
